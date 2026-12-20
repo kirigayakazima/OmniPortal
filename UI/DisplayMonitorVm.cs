@@ -45,11 +45,13 @@ public sealed class DisplayMonitorVm : INotifyPropertyChanged
     private bool _suppress;
     private int _brightness;
     private int _currentHz;
+    private bool _hdrEnabled;
 
     public string DeviceName { get; }
     public string FriendlyName { get; }
     public bool IsInternal { get; }
     public bool SupportsBrightness { get; }
+    public bool SupportsHdr { get; }
     public int Width { get; }
     public int Height { get; }
     public ObservableCollection<HzOptionVm> HzOptions { get; } = new();
@@ -59,6 +61,27 @@ public sealed class DisplayMonitorVm : INotifyPropertyChanged
     public Visibility SliderVis => SupportsBrightness ? Visibility.Visible : Visibility.Collapsed;
     public Visibility UnsupportedVis => SupportsBrightness ? Visibility.Collapsed : Visibility.Visible;
     public Visibility HzVis => HzOptions.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility HdrVis => SupportsHdr ? Visibility.Visible : Visibility.Collapsed;
+
+    public bool HdrEnabled
+    {
+        get => _hdrEnabled;
+        set
+        {
+            if (_hdrEnabled == value) return;
+            _hdrEnabled = value;
+            OnPropertyChanged(nameof(HdrEnabled));
+            OnPropertyChanged(nameof(HdrLabel));
+            OnPropertyChanged(nameof(HdrBg));
+            OnPropertyChanged(nameof(HdrFg));
+            OnPropertyChanged(nameof(HdrWeight));
+        }
+    }
+
+    public string HdrLabel => _hdrEnabled ? "HDR 开" : "HDR";
+    public Brush HdrBg => _hdrEnabled ? ThemeManager.GetBrush("AccentAmber") : ThemeManager.GetBrush("ControlBg");
+    public Brush HdrFg => _hdrEnabled ? Brushes.White : ThemeManager.GetBrush("TextSecondary");
+    public FontWeight HdrWeight => _hdrEnabled ? FontWeights.SemiBold : FontWeights.Normal;
 
     public int Brightness
     {
@@ -84,6 +107,8 @@ public sealed class DisplayMonitorVm : INotifyPropertyChanged
         FriendlyName = info.FriendlyName;
         IsInternal = info.IsInternal;
         SupportsBrightness = info.SupportsBrightness;
+        SupportsHdr = info.SupportsHdr;
+        _hdrEnabled = info.HdrEnabled;
         Width = info.Width;
         Height = info.Height;
         _brightness = info.Brightness;
@@ -128,6 +153,9 @@ public sealed class DisplayMonitorVm : INotifyPropertyChanged
     {
         foreach (var opt in HzOptions)
             opt.RefreshBrushes();
+        OnPropertyChanged(nameof(HdrBg));
+        OnPropertyChanged(nameof(HdrFg));
+        OnPropertyChanged(nameof(HdrWeight));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

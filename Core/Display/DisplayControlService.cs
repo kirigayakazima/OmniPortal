@@ -16,6 +16,8 @@ public sealed class DisplayMonitorInfo
     public required int Height { get; init; }
     public int CurrentHz { get; set; }
     public required IReadOnlyList<int> SupportedHz { get; init; }
+    public bool SupportsHdr { get; init; }
+    public bool HdrEnabled { get; set; }
 
     public string SpecLabel => $"{Width}×{Height} · {CurrentHz}Hz";
 }
@@ -275,6 +277,29 @@ public sealed class DisplayControlService : IDisposable
         return (false, $"切换 {targetHz}Hz 失败（代码 {rc}）");
     }
 
+    public (bool Ok, string Message) SetHdrEnabled(string deviceName, bool enable)
+    {
+        if (_disposed) return (false, "显示器服务已关闭");
+
+        var (ok, msg) = HdrControlService.SetEnabled(deviceName, enable);
+        if (ok)
+        {
+            _handlesDirty = true;
+            string friendly = deviceName;
+            lock (_lock)
+            {
+                var m = _monitors.FirstOrDefault(x => string.Equals(x.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase));
+                if (m != null)
+                {
+                    m.HdrEnabled = enable;
+                    friendly = m.FriendlyName;
+                }
+            }
+            return (true, $"[{friendly}] {msg}");
+        }
+        return (false, msg);
+    }
+
     private void WriterLoop()
     {
         while (!_disposed)
@@ -385,6 +410,7 @@ public sealed class DisplayControlService : IDisposable
         _lcdSupportedLevels = lcdLevels;
         bool lcdBound = false;
         int extIndex = 1;
+        var hdrMap = HdrControlService.QueryAll();
 
         var discovered = new List<DisplayMonitorInfo>();
 
@@ -454,6 +480,8 @@ public sealed class DisplayControlService : IDisposable
                 }
             }
 
+            hdrMap.TryGetValue(devName, out var hdr);
+
             if (ddcOk)
             {
                 string label = !string.IsNullOrWhiteSpace(edidModel) ? $"外接屏 · {edidModel}" : $"外接显示器 {extIndex}";
@@ -468,7 +496,9 @@ public sealed class DisplayControlService : IDisposable
                     Width = curDm.dmPelsWidth,
                     Height = curDm.dmPelsHeight,
                     CurrentHz = curDm.dmDisplayFrequency,
-                    SupportedHz = rates.ToList()
+                    SupportedHz = rates.ToList(),
+                    SupportsHdr = hdr.Supported,
+                    HdrEnabled = hdr.Enabled
                 });
             }
             else if (hasLcd && !lcdBound)
@@ -486,7 +516,9 @@ public sealed class DisplayControlService : IDisposable
                     Width = curDm.dmPelsWidth,
                     Height = curDm.dmPelsHeight,
                     CurrentHz = curDm.dmDisplayFrequency,
-                    SupportedHz = rates.ToList()
+                    SupportedHz = rates.ToList(),
+                    SupportsHdr = hdr.Supported,
+                    HdrEnabled = hdr.Enabled
                 });
             }
             else
@@ -502,7 +534,9 @@ public sealed class DisplayControlService : IDisposable
                     Width = curDm.dmPelsWidth,
                     Height = curDm.dmPelsHeight,
                     CurrentHz = curDm.dmDisplayFrequency,
-                    SupportedHz = rates.ToList()
+                    SupportedHz = rates.ToList(),
+                    SupportsHdr = hdr.Supported,
+                    HdrEnabled = hdr.Enabled
                 });
             }
         }

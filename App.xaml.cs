@@ -48,7 +48,7 @@ public partial class App : Application
             var mons = d.GetMonitors(forceRefresh: true);
             foreach (var m in mons)
             {
-                Console.WriteLine($"{m.DeviceName} | {m.FriendlyName} | Internal={m.IsInternal} | BriSupport={m.SupportsBrightness} | Bri={m.Brightness}% | {m.SpecLabel} | Rates=[{string.Join(',', m.SupportedHz)}]");
+                Console.WriteLine($"{m.DeviceName} | {m.FriendlyName} | Internal={m.IsInternal} | BriSupport={m.SupportsBrightness} | Bri={m.Brightness}% | HDR={m.SupportsHdr}/{m.HdrEnabled} | {m.SpecLabel} | Rates=[{string.Join(',', m.SupportedHz)}]");
                 if (m.SupportsBrightness)
                     d.QueueSetBrightness(m.DeviceName, m.Brightness, linkAll: false);
             }

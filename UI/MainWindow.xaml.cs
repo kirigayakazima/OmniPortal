@@ -170,6 +170,15 @@ public partial class MainWindow : Window
         ShowToast(msg, isPositive: ok);
     }
 
+    private void BtnHdrPill_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.DataContext is not DisplayMonitorVm vm || !vm.SupportsHdr) return;
+        bool target = !vm.HdrEnabled;
+        var (ok, msg) = _engine.Display.SetHdrEnabled(vm.DeviceName, target);
+        if (ok) vm.HdrEnabled = target;
+        ShowToast(msg, isPositive: ok);
+    }
+
     private void LoadConfigIntoControls()
     {
         _suppressConfigEvents = true;
