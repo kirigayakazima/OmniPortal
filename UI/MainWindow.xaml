@@ -591,15 +591,30 @@
             </Border>
         </Grid>
 
-        <!-- ROW 6: Bottom Status Bar -->
+        <!-- ROW 6: Bottom Status Bar + Compact On-Demand TUN Guard Entry -->
         <Border Grid.Row="6" Background="{DynamicResource CardBgSubtle}" BorderBrush="{DynamicResource CardBorder}"
-                BorderThickness="1" CornerRadius="9" Padding="14,7">
+                BorderThickness="1" CornerRadius="9" Padding="14,6">
             <Grid>
-                <TextBlock x:Name="TxtToast"
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtToast" Grid.Column="0"
                            Text="就绪 · 左键托盘图标弹出快捷屏幕调光/模式悬浮窗，右上角 × 退至托盘后台（0 MB 显存），右键托盘彻底退出。"
-                           FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="TxtThrottledSummary" Text="已压制 0 个实例"
-                           FontSize="11.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
+                           FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkTunGuardBar" Style="{StaticResource ToggleSwitch}" Content="TUN 守护"
+                              FontSize="11.5" Margin="0,0,8,0"
+                              ToolTip="默认关闭（零轮询开销）；开启后每 1s 检测物理网卡 IPv4 转发，发现被改成 Enabled 自动记录嫌疑进程并秒压回 Disabled"
+                              Checked="ChkTunGuardBar_Changed" Unchecked="ChkTunGuardBar_Changed"/>
+                    <Button Style="{StaticResource FluentButton}" Content="TUN 雷达" Padding="8,2" FontSize="11"
+                            Margin="0,0,12,0"
+                            ToolTip="按需打开 TUN 转发雷达面板（查看活动网卡、嫌疑进程与拦截日志；关闭即释放全部 UI 内存）"
+                            Click="BtnOpenTunRadar_Click"/>
+                    <TextBlock x:Name="TxtThrottledSummary" Text="已压制 0 个实例"
+                               FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

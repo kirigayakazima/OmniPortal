@@ -262,6 +262,7 @@ public partial class App : Application
         _isExiting = true;
 
         ColorMatchCoordinator.CloseAll();
+        TunGuardWindow.CloseIfOpen();
 
         var fly = _flyoutWindow;
         _flyoutWindow = null;

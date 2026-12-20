@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using OmniPortal.Core;
 using OmniPortal.Core.Cooler;
 using OmniPortal.Core.Memory;
+using OmniPortal.Core.Network;
 using OmniPortal.Core.Power;
 using OmniPortal.Core.Telemetry;
 using OmniPortal.Core.Throttle;
@@ -92,9 +93,11 @@ public partial class MainWindow : Window
         _engine.StatusNotification += OnStatusNotification;
         _engine.Display.BrightnessChanged += OnEngineBrightnessChanged;
         _engine.Cooler.StateChanged += OnBs1StateChanged;
+        _engine.TunGuard.StateChanged += OnTunGuardStateChanged;
 
         ApplyTelemetry(_engine.SampleNow());
         ApplyBs1State(_engine.Cooler.GetSnapshot());
+        ApplyTunGuardState(_engine.TunGuard.GetSnapshot());
         _ = SyncAutoStartStateAsync();
         await LoadMonitorsAsync(forceRefresh: false);
         await RefreshProcessesAsync();
@@ -114,6 +117,40 @@ public partial class MainWindow : Window
         _engine.StatusNotification -= OnStatusNotification;
         _engine.Display.BrightnessChanged -= OnEngineBrightnessChanged;
         _engine.Cooler.StateChanged -= OnBs1StateChanged;
+        _engine.TunGuard.StateChanged -= OnTunGuardStateChanged;
+    }
+
+    private bool _suppressTunEvents;
+
+    private void OnTunGuardStateChanged(TunGuardSnapshot s)
+    {
+        Dispatcher.BeginInvoke(() => ApplyTunGuardState(s));
+    }
+
+    private void ApplyTunGuardState(TunGuardSnapshot s)
+    {
+        _suppressTunEvents = true;
+        try
+        {
+            ChkTunGuardBar.IsChecked = s.GuardEnabled;
+        }
+        finally
+        {
+            _suppressTunEvents = false;
+        }
+    }
+
+    private void ChkTunGuardBar_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressTunEvents) return;
+        bool on = ChkTunGuardBar.IsChecked == true;
+        _engine.TunGuard.SetEnabled(on);
+        ShowToast(on ? "已开启 TUN 转发守护（每 1s 内核检测）" : "已关闭 TUN 转发守护（零后台开销）", isPositive: on);
+    }
+
+    private void BtnOpenTunRadar_Click(object sender, RoutedEventArgs e)
+    {
+        TunGuardWindow.OpenOrActivate(_engine);
     }
 
     private bool _suppressBs1Events;

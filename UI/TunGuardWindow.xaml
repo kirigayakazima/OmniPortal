@@ -1,0 +1,143 @@
+<Window x:Class="OmniPortal.UI.TunGuardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TUN 转发雷达 · 按需检测"
+        Width="720" Height="560"
+        MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBg}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Grid Margin="18,14,18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="TUN 转发雷达（原生 iphlpapi.dll · 零 WMI）" FontSize="15.5" FontWeight="SemiBold"/>
+                <TextBlock x:Name="TxtTunSub" Text="关闭此窗口后若未开启后台守护，将释放全部内存与轮询" FontSize="11.5"
+                           Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkTunGuardModal" Style="{StaticResource ToggleSwitch}" Content="开启后台守护"
+                          Margin="0,0,12,0" Checked="ChkTunGuardModal_Changed" Unchecked="ChkTunGuardModal_Changed"/>
+                <Button Style="{StaticResource FluentButton}" Content="刷新" Padding="10,4" FontSize="12"
+                        Click="BtnRefreshTun_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Active IPv4 Adapters Card -->
+        <Border Grid.Row="1" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1" CornerRadius="11" Padding="14,11" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="当前活动 IPv4 网卡（物理出口应保持 Disabled 才不破坏 Clash TUN）" FontSize="12.5"
+                           FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,8"/>
+                <ItemsControl x:Name="IcAdapters">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource ItemBg}" CornerRadius="8" Padding="10,7" Margin="0,2">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/>
+                                            <Border Background="{Binding TypeBg}" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TypeLabel}" FontSize="10.5" Foreground="{Binding TypeFg}"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding MetricText}" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                                                       Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                    </StackPanel>
+
+                                    <Border Grid.Column="1" Background="{Binding StateBg}" CornerRadius="6" Padding="8,2" Margin="10,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StateLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding StateFg}"/>
+                                    </Border>
+
+                                    <Button Grid.Column="2" Style="{StaticResource FluentButton}"
+                                            Content="{Binding ActionLabel}" Padding="9,3" FontSize="11.5"
+                                            Tag="{Binding}" Click="BtnToggleForwarding_Click"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Bottom Split: Suspect Processes + Recent Incident Logs -->
+        <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                    BorderThickness="1" CornerRadius="11" Padding="14,11">
+                <StackPanel>
+                    <TextBlock Text="常见改写转发的嫌疑进程" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,8"/>
+                    <ItemsControl x:Name="IcSuspects">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource ItemBg}" CornerRadius="7" Padding="10,6" Margin="0,2">
+                                    <Grid>
+                                        <TextBlock Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding StatusText}" FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{Binding StatusFg}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                    BorderThickness="1" CornerRadius="11" Padding="14,11">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                        <TextBlock Text="拦截现场日志" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource FluentButton}" Content="打开目录" Padding="8,2" FontSize="11"
+                                HorizontalAlignment="Right" Click="BtnOpenLogs_Click"/>
+                    </Grid>
+                    <ListBox x:Name="LbIncidents" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                             ItemContainerStyle="{StaticResource ShuttleItemStyle}"
+                             MouseDoubleClick="LbIncidents_DoubleClick"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="3" Background="{DynamicResource CardBgSubtle}" BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1" CornerRadius="8" Padding="12,7">
+            <TextBlock x:Name="TxtTunToast" Text="就绪 · 双击日志可查看证据，关闭本窗口不留 UI 内存"
+                       FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+        </Border>
+    </Grid>
+</Window>

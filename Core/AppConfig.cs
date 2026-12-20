@@ -19,6 +19,7 @@ public sealed class AppConfig
     public ulong Bs1BluetoothAddress { get; set; } = 0;
     public int Bs1Mode { get; set; } = 5; // 0=Off, 1..4=ManualGear, 5=SmartGpuTemp
     public int Bs1SmartBaseRpm { get; set; } = 1500;
+    public bool TunGuardEnabled { get; set; } = false; // Default OFF -> 0 background cost
     public List<string> ThrottleList { get; set; } = new();
     public List<string> DailyThrottleList { get; set; } = new() { "BaiduNetdiskUnite" };
 

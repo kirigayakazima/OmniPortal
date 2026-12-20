@@ -2,6 +2,7 @@ using System.Timers;
 using OmniPortal.Core.Cooler;
 using OmniPortal.Core.Display;
 using OmniPortal.Core.Memory;
+using OmniPortal.Core.Network;
 using OmniPortal.Core.Power;
 using OmniPortal.Core.Telemetry;
 using OmniPortal.Core.Throttle;
@@ -22,6 +23,7 @@ public sealed class PortalEngine : IDisposable
     public AppConfig Config { get; }
     public DisplayControlService Display { get; } = new();
     public Bs1CoolerService Cooler { get; }
+    public TunGuardService TunGuard { get; }
 
     private readonly NvmlMonitor _nvml = new();
     private readonly ProcessScanner _scanner = new();
@@ -46,6 +48,8 @@ public sealed class PortalEngine : IDisposable
         Config = AppConfig.Load();
         Cooler = new Bs1CoolerService(Config);
         Cooler.Start();
+        TunGuard = new TunGuardService(Config);
+        TunGuard.IncidentAlert += msg => StatusNotification?.Invoke(msg, false);
         EnforceDailyThrottles();
         _heartbeat = new System.Timers.Timer(2000) { AutoReset = true };
         _heartbeat.Elapsed += OnHeartbeat;
@@ -271,6 +275,7 @@ public sealed class PortalEngine : IDisposable
         _disposed = true;
         _heartbeat.Stop();
         _heartbeat.Dispose();
+        TunGuard.Dispose();
         Cooler.Dispose();
         Display.Dispose();
         _scanner.Dispose();
