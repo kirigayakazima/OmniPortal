@@ -142,6 +142,11 @@ public partial class MainWindow : Window
         ShowToast(_engine.Config.LinkDisplayBrightness ? "已开启双屏同步亮度调节" : "已切换为各屏幕独立调光", isPositive: true);
     }
 
+    private void BtnColorMatch_Click(object sender, RoutedEventArgs e)
+    {
+        ColorMatchCoordinator.ToggleOrOpen(_engine);
+    }
+
     private async void BtnRescanMonitors_Click(object sender, RoutedEventArgs e)
     {
         await LoadMonitorsAsync(forceRefresh: true);

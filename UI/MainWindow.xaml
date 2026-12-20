@@ -161,6 +161,9 @@
                         <CheckBox x:Name="ChkLinkBrightness" Style="{StaticResource ToggleSwitch}"
                                   Content="双屏同步调光" FontSize="12" Margin="0,0,12,0"
                                   Checked="ChkLinkBrightness_Changed" Unchecked="ChkLinkBrightness_Changed"/>
+                        <Button Style="{StaticResource FluentButton}" Content="色差校准" Padding="9,3" FontSize="11.5" Margin="0,0,8,0"
+                                ToolTip="在全部屏幕上同步打开 6 合 1 肉眼色差对比校准卡（纯白/灰阶/黑白电平/24色卡/冷暖白/Gamma 2.2，按 Esc 退出释放全部内存）"
+                                Click="BtnColorMatch_Click"/>
                         <Button Style="{StaticResource FluentButton}" Content="重新扫描屏幕" Padding="9,3" FontSize="11.5"
                                 ToolTip="插拔外接显示器后点击重新枚举" Click="BtnRescanMonitors_Click"/>
                     </StackPanel>

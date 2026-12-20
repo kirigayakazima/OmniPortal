@@ -239,6 +239,8 @@ public partial class App : Application
         if (_isExiting) return;
         _isExiting = true;
 
+        ColorMatchCoordinator.CloseAll();
+
         var fly = _flyoutWindow;
         _flyoutWindow = null;
         if (fly != null) { try { fly.Close(); } catch { } }

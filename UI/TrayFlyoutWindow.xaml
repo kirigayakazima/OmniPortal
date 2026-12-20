@@ -64,6 +64,8 @@
                             <CheckBox x:Name="ChkLinkFlyout" Style="{StaticResource ToggleSwitch}"
                                       Content="双屏联动" FontSize="11.5" Margin="0,0,8,0"
                                       Checked="ChkLinkFlyout_Changed" Unchecked="ChkLinkFlyout_Changed"/>
+                            <Button Style="{StaticResource FluentButton}" Content="校准" Padding="7,2" FontSize="11" Margin="0,0,6,0"
+                                    ToolTip="同步打开双屏色差对比校准卡（Esc 退出）" Click="BtnColorMatch_Click"/>
                             <Button Style="{StaticResource FluentButton}" Content="↻" Padding="7,2" FontSize="12"
                                     ToolTip="重新扫描显示器（热插拔后点此刷新）" Click="BtnRescanDisplays_Click"/>
                         </StackPanel>

@@ -116,6 +116,12 @@ public partial class TrayFlyoutWindow : Window
         TxtFlyToast.Text = _engine.Config.LinkDisplayBrightness ? "已开启双屏亮度同步调节" : "已切换为各屏幕独立调光";
     }
 
+    private void BtnColorMatch_Click(object sender, RoutedEventArgs e)
+    {
+        SafeClose(fromDeactivate: false);
+        ColorMatchCoordinator.ToggleOrOpen(_engine);
+    }
+
     private async void BtnRescanDisplays_Click(object sender, RoutedEventArgs e)
     {
         TxtFlyToast.Text = "正在重新扫描连接的显示器...";
