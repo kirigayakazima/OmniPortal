@@ -155,6 +155,12 @@ public sealed class DisplayControlService : IDisposable
     [DllImport("dxva2.dll", SetLastError = true)]
     private static extern bool SetVCPFeature(IntPtr hMonitor, byte bVCPCode, uint dwNewValue);
 
+    [DllImport("dxva2.dll", SetLastError = true)]
+    private static extern bool GetMonitorBrightness(IntPtr hMonitor, out uint pdwMinimumBrightness, out uint pdwCurrentBrightness, out uint pdwMaximumBrightness);
+
+    [DllImport("dxva2.dll", SetLastError = true)]
+    private static extern bool SetMonitorBrightness(IntPtr hMonitor, uint dwNewBrightness);
+
     private readonly object _lock = new();
     private readonly Dictionary<string, (IntPtr Handle, uint MaxValue)> _ddcHandles = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, int> _pendingWrites = new(StringComparer.OrdinalIgnoreCase);
@@ -164,12 +170,16 @@ public sealed class DisplayControlService : IDisposable
     private List<DisplayMonitorInfo> _monitors = new();
     private string? _internalDeviceName;
     private byte[] _lcdSupportedLevels = Array.Empty<byte>();
+    private volatile bool _handlesDirty;
     private volatile bool _disposed;
 
     public event Action<string, int>? BrightnessChanged; // (deviceName, newBrightness)
 
     public DisplayControlService()
     {
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+
         _writerThread = new Thread(WriterLoop)
         {
             IsBackground = true,
@@ -178,13 +188,25 @@ public sealed class DisplayControlService : IDisposable
         _writerThread.Start();
     }
 
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        _handlesDirty = true;
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+            _handlesDirty = true;
+    }
+
     public IReadOnlyList<DisplayMonitorInfo> GetMonitors(bool forceRefresh = false)
     {
         lock (_lock)
         {
             if (_disposed) return Array.Empty<DisplayMonitorInfo>();
-            if (forceRefresh || _monitors.Count == 0)
+            if (forceRefresh || _handlesDirty || _monitors.Count == 0)
             {
+                _handlesDirty = false;
                 RefreshMonitorsLocked();
             }
             return _monitors.ToList();
@@ -237,6 +259,7 @@ public sealed class DisplayControlService : IDisposable
         int rc = ChangeDisplaySettingsExW(deviceName, ref dm, IntPtr.Zero, CDS_UPDATEREGISTRY, IntPtr.Zero);
         if (rc == DISP_CHANGE_SUCCESSFUL)
         {
+            _handlesDirty = true;
             string friendly = deviceName;
             lock (_lock)
             {
@@ -259,6 +282,13 @@ public sealed class DisplayControlService : IDisposable
             _writeSignal.WaitOne(500);
             if (_disposed) break;
 
+            if (_pendingWrites.IsEmpty)
+                continue;
+
+            // Brief coalesce window so rapid slider drags send clean I2C DDC/CI packets
+            Thread.Sleep(25);
+            if (_disposed) break;
+
             foreach (var key in _pendingWrites.Keys.ToArray())
             {
                 if (_disposed) break;
@@ -276,10 +306,17 @@ public sealed class DisplayControlService : IDisposable
         byte[] levels;
         (IntPtr Handle, uint MaxValue) ddc = default;
         bool hasDdc;
+        bool needRefresh;
 
         lock (_lock)
         {
             if (_disposed) return;
+            needRefresh = _handlesDirty;
+            if (needRefresh)
+            {
+                _handlesDirty = false;
+                RefreshMonitorsLocked();
+            }
             internalDev = _internalDeviceName;
             levels = _lcdSupportedLevels;
             hasDdc = _ddcHandles.TryGetValue(deviceName, out ddc);
@@ -289,12 +326,46 @@ public sealed class DisplayControlService : IDisposable
             string.Equals(deviceName, internalDev, StringComparison.OrdinalIgnoreCase))
         {
             SetInternalLcdBrightness(percent, levels);
+            return;
         }
-        else if (hasDdc && ddc.Handle != IntPtr.Zero && ddc.MaxValue > 0)
+
+        if (TryWriteExternalBrightness(ddc, percent))
+            return;
+
+        // Handle may have gone stale (sleep/wake, mode switch, hotplug) -> re-acquire once and retry
+        lock (_lock)
         {
-            uint raw = (uint)Math.Clamp((int)Math.Round(percent * ddc.MaxValue / 100.0), 0, (int)ddc.MaxValue);
-            try { SetVCPFeature(ddc.Handle, VCP_BRIGHTNESS, raw); } catch { }
+            if (_disposed) return;
+            RefreshMonitorsLocked();
+            hasDdc = _ddcHandles.TryGetValue(deviceName, out ddc);
         }
+
+        if (hasDdc)
+            TryWriteExternalBrightness(ddc, percent);
+    }
+
+    private static bool TryWriteExternalBrightness((IntPtr Handle, uint MaxValue) ddc, int percent)
+    {
+        if (ddc.Handle == IntPtr.Zero || ddc.MaxValue == 0)
+            return false;
+
+        uint raw = (uint)Math.Clamp((int)Math.Round(percent * ddc.MaxValue / 100.0), 0, (int)ddc.MaxValue);
+        try
+        {
+            if (SetVCPFeature(ddc.Handle, VCP_BRIGHTNESS, raw))
+                return true;
+        }
+        catch { }
+
+        // Fallback to high-level MCCS SetMonitorBrightness
+        try
+        {
+            if (SetMonitorBrightness(ddc.Handle, raw))
+                return true;
+        }
+        catch { }
+
+        return false;
     }
 
     private void RefreshMonitorsLocked()
@@ -357,7 +428,19 @@ public sealed class DisplayControlService : IDisposable
                     for (int i = 0; i < arr.Length; i++)
                     {
                         IntPtr hPhys = arr[i].hPhysicalMonitor;
-                        if (!ddcOk && GetVCPFeatureAndVCPFeatureReply(hPhys, VCP_BRIGHTNESS, IntPtr.Zero, out uint curV, out uint maxV) && maxV > 0)
+                        bool ok = false;
+                        uint curV = 0, maxV = 0;
+                        if (!ddcOk)
+                        {
+                            ok = GetVCPFeatureAndVCPFeatureReply(hPhys, VCP_BRIGHTNESS, IntPtr.Zero, out curV, out maxV) && maxV > 0;
+                            if (!ok && GetMonitorBrightness(hPhys, out _, out uint hiCur, out uint hiMax) && hiMax > 0)
+                            {
+                                ok = true;
+                                curV = hiCur;
+                                maxV = hiMax;
+                            }
+                        }
+                        if (ok)
                         {
                             ddcOk = true;
                             ddcPct = Math.Clamp((int)Math.Round(curV * 100.0 / maxV), 0, 100);
@@ -548,6 +631,8 @@ public sealed class DisplayControlService : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _writeSignal.Set();
 
         lock (_lock)
