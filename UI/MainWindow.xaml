@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="OmniPortal · 全能性能与屏幕中枢"
-        Width="1040" Height="775"
-        MinWidth="910" MinHeight="650"
+        Width="1040" Height="825"
+        MinWidth="920" MinHeight="690"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBg}"
         Foreground="{DynamicResource TextPrimary}"
@@ -17,10 +17,11 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>   <!-- 0: Header + Actions -->
             <RowDefinition Height="Auto"/>   <!-- 1: 3 Telemetry Cards -->
-            <RowDefinition Height="Auto"/>   <!-- 2: Multi-Monitor Brightness & Refresh Rate Card -->
-            <RowDefinition Height="Auto"/>   <!-- 3: Power, AutoStart & Auto-Detect Card -->
-            <RowDefinition Height="*"/>      <!-- 4: Proportional Dual-Pane Process Shuttle -->
-            <RowDefinition Height="Auto"/>   <!-- 5: Bottom Status Toast -->
+            <RowDefinition Height="Auto"/>   <!-- 2: Multi-Monitor Brightness, Hz & HDR Card -->
+            <RowDefinition Height="Auto"/>   <!-- 3: Flydigi BS1 BLE Cooler Card -->
+            <RowDefinition Height="Auto"/>   <!-- 4: Power, AutoStart & Auto-Detect Card -->
+            <RowDefinition Height="*"/>      <!-- 5: Proportional Dual-Pane Process Shuttle -->
+            <RowDefinition Height="Auto"/>   <!-- 6: Bottom Status Toast -->
         </Grid.RowDefinitions>
 
         <!-- ROW 0: Header Bar -->
@@ -273,8 +274,55 @@
             </StackPanel>
         </Border>
 
-        <!-- ROW 3: Strategy, AutoStart & Auto-Detect Bar -->
+        <!-- ROW 3: Flydigi BS1 BLE Cooler Card (Replaces FlydigiSpaceStation!) -->
         <Border Grid.Row="3" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1" CornerRadius="12" Padding="15,9" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <TextBlock Text="❄️" FontSize="13.5" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="BS1 散热底座" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border x:Name="Bs1StatusBadge" CornerRadius="8" Padding="8,2" Margin="9,0,0,0"
+                            Background="{DynamicResource BadgeNormBg}" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtBs1Status" Text="等待扫描" FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondary}"/>
+                    </Border>
+                    <TextBlock x:Name="TxtBs1Rpm" Text="-- RPM" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource AccentBlue}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Fan Gear Pills -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Button x:Name="BtnBs1Off"   Tag="0" Content="停"   Margin="2,0" Padding="9,3" FontSize="11.5" Style="{StaticResource FluentButton}" Click="BtnBs1Gear_Click"/>
+                    <Button x:Name="BtnBs1G1"    Tag="1" Content="1档"  Margin="2,0" Padding="9,3" FontSize="11.5" Style="{StaticResource FluentButton}" Click="BtnBs1Gear_Click"/>
+                    <Button x:Name="BtnBs1G2"    Tag="2" Content="2档"  Margin="2,0" Padding="9,3" FontSize="11.5" Style="{StaticResource FluentButton}" Click="BtnBs1Gear_Click"/>
+                    <Button x:Name="BtnBs1G3"    Tag="3" Content="3档"  Margin="2,0" Padding="9,3" FontSize="11.5" Style="{StaticResource FluentButton}" Click="BtnBs1Gear_Click"/>
+                    <Button x:Name="BtnBs1G4"    Tag="4" Content="超频" Margin="2,0" Padding="9,3" FontSize="11.5" Style="{StaticResource FluentButton}" Click="BtnBs1Gear_Click"/>
+                    <Button x:Name="BtnBs1Smart" Tag="5" Content="智能温控" Margin="5,0,0,0" Padding="10,3" FontSize="11.5" Style="{StaticResource FluentButton}"
+                            ToolTip="根据 GPU 实时温度自动调节 BS1 转速（1300~3000 RPM）" Click="BtnBs1Gear_Click"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ChkBs1AutoStart" Style="{StaticResource ToggleSwitch}" Content="通电自启"
+                              FontSize="11.5" Margin="0,0,12,0"
+                              ToolTip="控制 BS1 底座通电后是否自动恢复开机旋转（需先退出飞智空间站）"
+                              Checked="ChkBs1AutoStart_Changed" Unchecked="ChkBs1AutoStart_Changed"/>
+                    <CheckBox x:Name="ChkBs1Rgb" Style="{StaticResource ToggleSwitch}" Content="灯效"
+                              FontSize="11.5" Margin="0,0,10,0"
+                              Checked="ChkBs1Rgb_Changed" Unchecked="ChkBs1Rgb_Changed"/>
+                    <Button Style="{StaticResource FluentButton}" Content="重连" Padding="9,3" FontSize="11.5"
+                            ToolTip="重新扫描/连接飞智 BS1 蓝牙底座（请确认已关闭飞智空间站）" Click="BtnBs1Reconnect_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ROW 4: Strategy, AutoStart & Auto-Detect Bar -->
+        <Border Grid.Row="4" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
                 BorderThickness="1" CornerRadius="12" Padding="15,10" Margin="0,0,0,10">
             <Grid>
                 <Grid.RowDefinitions>
@@ -365,8 +413,8 @@
             </Grid>
         </Border>
 
-        <!-- ROW 4: Proportional Dual-Pane Shuttle -->
-        <Grid Grid.Row="4" Margin="0,0,0,9">
+        <!-- ROW 5: Proportional Dual-Pane Shuttle -->
+        <Grid Grid.Row="5" Margin="0,0,0,9">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="54"/>
@@ -543,8 +591,8 @@
             </Border>
         </Grid>
 
-        <!-- ROW 5: Bottom Status Bar -->
-        <Border Grid.Row="5" Background="{DynamicResource CardBgSubtle}" BorderBrush="{DynamicResource CardBorder}"
+        <!-- ROW 6: Bottom Status Bar -->
+        <Border Grid.Row="6" Background="{DynamicResource CardBgSubtle}" BorderBrush="{DynamicResource CardBorder}"
                 BorderThickness="1" CornerRadius="9" Padding="14,7">
             <Grid>
                 <TextBlock x:Name="TxtToast"

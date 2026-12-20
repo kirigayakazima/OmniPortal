@@ -15,6 +15,10 @@ public sealed class AppConfig
     public int ExitWatts { get; set; } = 20;
     public int ExitSeconds { get; set; } = 60;
     public bool LinkDisplayBrightness { get; set; } = false;
+    public bool Bs1Enabled { get; set; } = true;
+    public ulong Bs1BluetoothAddress { get; set; } = 0;
+    public int Bs1Mode { get; set; } = 5; // 0=Off, 1..4=ManualGear, 5=SmartGpuTemp
+    public int Bs1SmartBaseRpm { get; set; } = 1500;
     public List<string> ThrottleList { get; set; } = new();
     public List<string> DailyThrottleList { get; set; } = new() { "BaiduNetdiskUnite" };
 

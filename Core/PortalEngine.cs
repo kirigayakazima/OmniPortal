@@ -1,4 +1,5 @@
 using System.Timers;
+using OmniPortal.Core.Cooler;
 using OmniPortal.Core.Display;
 using OmniPortal.Core.Memory;
 using OmniPortal.Core.Power;
@@ -20,6 +21,7 @@ public sealed class PortalEngine : IDisposable
 {
     public AppConfig Config { get; }
     public DisplayControlService Display { get; } = new();
+    public Bs1CoolerService Cooler { get; }
 
     private readonly NvmlMonitor _nvml = new();
     private readonly ProcessScanner _scanner = new();
@@ -42,6 +44,8 @@ public sealed class PortalEngine : IDisposable
     public PortalEngine()
     {
         Config = AppConfig.Load();
+        Cooler = new Bs1CoolerService(Config);
+        Cooler.Start();
         EnforceDailyThrottles();
         _heartbeat = new System.Timers.Timer(2000) { AutoReset = true };
         _heartbeat.Elapsed += OnHeartbeat;
@@ -77,6 +81,7 @@ public sealed class PortalEngine : IDisposable
 
         string autoStatus = ProcessAutoDetect(gpu);
         string activePlan = PowerPlanService.GetActiveSchemeName();
+        Cooler.Tick(gpu.Available ? gpu.TempC : 0, _inGameMode);
 
         TelemetryUpdated?.Invoke(new TelemetryFrame(
             gpu, ram, activePlan, _inGameMode, _modeReason,
@@ -266,6 +271,7 @@ public sealed class PortalEngine : IDisposable
         _disposed = true;
         _heartbeat.Stop();
         _heartbeat.Dispose();
+        Cooler.Dispose();
         Display.Dispose();
         _scanner.Dispose();
         _nvml.Dispose();

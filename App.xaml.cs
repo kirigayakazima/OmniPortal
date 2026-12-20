@@ -57,6 +57,28 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Any(a => string.Equals(a, "--probe-bs1", StringComparison.OrdinalIgnoreCase)))
+        {
+            var cfg = Core.AppConfig.Load();
+            using var bs1 = new Core.Cooler.Bs1CoolerService(cfg);
+            bs1.Start();
+            for (int i = 0; i < 12; i++)
+            {
+                Thread.Sleep(500);
+                var snap = bs1.GetSnapshot();
+                if (snap.Connected)
+                {
+                    Console.WriteLine($"BS1 CONNECTED: Addr={snap.BluetoothAddress:X12} Rpm={snap.CurrentRpm}/{snap.TargetRpm} Mode={snap.Mode} AutoStart={snap.AutoStart} Rgb={snap.RgbOn}");
+                    Shutdown(0);
+                    return;
+                }
+            }
+            var finalSnap = bs1.GetSnapshot();
+            Console.WriteLine($"BS1 NOT CONNECTED: Addr={finalSnap.BluetoothAddress:X12} Status={finalSnap.StatusText}");
+            Shutdown(0);
+            return;
+        }
+
         _mutex = new Mutex(false, SingleInstanceMutexName);
         bool hasMutex = false;
         try

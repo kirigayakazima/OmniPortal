@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using OmniPortal.Core;
+using OmniPortal.Core.Cooler;
 using OmniPortal.Core.Memory;
 using OmniPortal.Core.Power;
 using OmniPortal.Core.Telemetry;
@@ -90,8 +91,10 @@ public partial class MainWindow : Window
         _engine.TelemetryUpdated += OnTelemetryUpdated;
         _engine.StatusNotification += OnStatusNotification;
         _engine.Display.BrightnessChanged += OnEngineBrightnessChanged;
+        _engine.Cooler.StateChanged += OnBs1StateChanged;
 
         ApplyTelemetry(_engine.SampleNow());
+        ApplyBs1State(_engine.Cooler.GetSnapshot());
         _ = SyncAutoStartStateAsync();
         await LoadMonitorsAsync(forceRefresh: false);
         await RefreshProcessesAsync();
@@ -110,6 +113,83 @@ public partial class MainWindow : Window
         _engine.TelemetryUpdated -= OnTelemetryUpdated;
         _engine.StatusNotification -= OnStatusNotification;
         _engine.Display.BrightnessChanged -= OnEngineBrightnessChanged;
+        _engine.Cooler.StateChanged -= OnBs1StateChanged;
+    }
+
+    private bool _suppressBs1Events;
+
+    private void OnBs1StateChanged(Bs1Snapshot s)
+    {
+        Dispatcher.BeginInvoke(() => ApplyBs1State(s));
+    }
+
+    private void ApplyBs1State(Bs1Snapshot s)
+    {
+        _suppressBs1Events = true;
+        try
+        {
+            TxtBs1Status.Text = s.Connected ? "已连接" : (s.Connecting ? "连接中..." : s.StatusText);
+            TxtBs1Status.Foreground = s.Connected
+                ? ThemeManager.GetBrush("AccentGreen")
+                : ThemeManager.GetBrush("TextSecondary");
+            Bs1StatusBadge.Background = s.Connected
+                ? ThemeManager.GetBrush("BadgeGameBg")
+                : ThemeManager.GetBrush("BadgeNormBg");
+
+            TxtBs1Rpm.Text = s.Connected && s.CurrentRpm > 0 ? $"{s.CurrentRpm} RPM" : "-- RPM";
+
+            var accent = ThemeManager.GetBrush("AccentBlue");
+            var norm = ThemeManager.GetBrush("ControlBg");
+            var fgNorm = ThemeManager.GetBrush("TextPrimary");
+
+            Button[] gearBtns = { BtnBs1Off, BtnBs1G1, BtnBs1G2, BtnBs1G3, BtnBs1G4, BtnBs1Smart };
+            foreach (var b in gearBtns)
+            {
+                bool active = s.Connected && int.TryParse(b.Tag?.ToString(), out int g) && s.Mode == g;
+                b.Background = active ? accent : norm;
+                b.Foreground = active ? Brushes.White : fgNorm;
+                b.IsEnabled = s.Connected;
+            }
+
+            if (s.AutoStart.HasValue) ChkBs1AutoStart.IsChecked = s.AutoStart.Value;
+            ChkBs1AutoStart.IsEnabled = s.Connected;
+
+            if (s.RgbOn.HasValue) ChkBs1Rgb.IsChecked = s.RgbOn.Value;
+            ChkBs1Rgb.IsEnabled = s.Connected;
+        }
+        finally
+        {
+            _suppressBs1Events = false;
+        }
+    }
+
+    private async void BtnBs1Gear_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out int mode)) return;
+        var res = mode == 5
+            ? await _engine.Cooler.EnableSmartModeAsync(Bs1CoolerService.ComputeSmartRpm(_lastFrame?.Gpu.TempC ?? 55, _engine.InGameMode))
+            : await _engine.Cooler.SetManualGearAsync(mode);
+        ShowToast(res.Message, isPositive: res.Ok);
+    }
+
+    private async void ChkBs1AutoStart_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressBs1Events) return;
+        var res = await _engine.Cooler.SetAutoStartAsync(ChkBs1AutoStart.IsChecked == true);
+        ShowToast(res.Message, isPositive: res.Ok);
+    }
+
+    private async void ChkBs1Rgb_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressBs1Events) return;
+        var res = await _engine.Cooler.SetRgbAsync(ChkBs1Rgb.IsChecked == true);
+        ShowToast(res.Message, isPositive: res.Ok);
+    }
+
+    private void BtnBs1Reconnect_Click(object sender, RoutedEventArgs e)
+    {
+        _engine.Cooler.TriggerReconnect();
+        ShowToast("正在重新扫描并连接飞智 BS1...", isPositive: true);
     }
 
     private async Task LoadMonitorsAsync(bool forceRefresh)

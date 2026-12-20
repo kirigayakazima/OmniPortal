@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using OmniPortal.Core;
+using OmniPortal.Core.Cooler;
 
 namespace OmniPortal.UI;
 
@@ -43,8 +44,10 @@ public partial class TrayFlyoutWindow : Window
 
         _engine.TelemetryUpdated += OnTelemetryUpdated;
         _engine.Display.BrightnessChanged += OnEngineBrightnessChanged;
+        _engine.Cooler.StateChanged += OnBs1StateChanged;
 
         ApplyTelemetry(_engine.SampleNow());
+        ApplyBs1State(_engine.Cooler.GetSnapshot());
         await LoadMonitorsAsync(forceRefresh: false);
 
         UpdateLayout();
@@ -227,5 +230,53 @@ public partial class TrayFlyoutWindow : Window
         _isClosing = true;
         _engine.TelemetryUpdated -= OnTelemetryUpdated;
         _engine.Display.BrightnessChanged -= OnEngineBrightnessChanged;
+        _engine.Cooler.StateChanged -= OnBs1StateChanged;
+    }
+
+    private void OnBs1StateChanged(Bs1Snapshot s)
+    {
+        Dispatcher.BeginInvoke(() => ApplyBs1State(s));
+    }
+
+    private void ApplyBs1State(Bs1Snapshot s)
+    {
+        TxtFlyBs1Status.Text = s.Connected ? "已连接" : (s.Connecting ? "连接中..." : "未连接");
+        TxtFlyBs1Status.Foreground = s.Connected
+            ? ThemeManager.GetBrush("AccentGreen")
+            : ThemeManager.GetBrush("TextMuted");
+        TxtFlyBs1Rpm.Text = s.Connected && s.CurrentRpm > 0 ? $"{s.CurrentRpm} RPM" : "-- RPM";
+
+        var accent = ThemeManager.GetBrush("AccentBlue");
+        var norm = ThemeManager.GetBrush("ControlBg");
+        var fgNorm = ThemeManager.GetBrush("TextPrimary");
+
+        Button[] btns = { FlyBs1Off, FlyBs1G1, FlyBs1G2, FlyBs1G3, FlyBs1G4, FlyBs1Smart };
+        foreach (var b in btns)
+        {
+            bool active = s.Connected && int.TryParse(b.Tag?.ToString(), out int g) && s.Mode == g;
+            b.Background = active ? accent : norm;
+            b.Foreground = active ? System.Windows.Media.Brushes.White : fgNorm;
+            b.IsEnabled = s.Connected;
+        }
+
+        FlyBs1Rgb.IsEnabled = s.Connected;
+        FlyBs1Rgb.Background = s.Connected && s.RgbOn == true ? ThemeManager.GetBrush("AccentAmber") : norm;
+        FlyBs1Rgb.Foreground = s.Connected && s.RgbOn == true ? System.Windows.Media.Brushes.White : fgNorm;
+    }
+
+    private async void BtnFlyBs1Gear_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out int mode)) return;
+        var res = mode == 5
+            ? await _engine.Cooler.EnableSmartModeAsync(Bs1CoolerService.ComputeSmartRpm(55, _engine.InGameMode))
+            : await _engine.Cooler.SetManualGearAsync(mode);
+        TxtFlyToast.Text = res.Message;
+    }
+
+    private async void BtnFlyBs1Rgb_Click(object sender, RoutedEventArgs e)
+    {
+        var cur = _engine.Cooler.GetSnapshot();
+        var res = await _engine.Cooler.SetRgbAsync(!(cur.RgbOn ?? true));
+        TxtFlyToast.Text = res.Message;
     }
 }

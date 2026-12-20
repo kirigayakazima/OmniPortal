@@ -1,10 +1,14 @@
 # OmniPortal（全能性能与屏幕中枢）
 
-一个**零 NuGet 依赖、零 WMI、0 MB 显存占用**的 Windows 10/11 原生系统与游戏性能中枢。  
-用 **1 个 ~4–10 MB 内存的原生单文件进程（~400 KB）**，同时替代 **Twinkle Tray（117 MB Electron 多屏调光）** + **Mem Reduct（内核深度内存清理）** + **双模式进程 EcoQoS 压制与电源切换门户**。
+一个**零 NuGet 依赖、零 WMI、零驱动、0 MB 显存占用**的 Windows 10/11 原生系统与游戏性能中枢。  
+用 **1 个 ~4–10 MB 内存的原生单文件进程**，同时替代 **飞智空间站（165 MB RAM + 119 MB VRAM + 虚拟键盘驱动）** + **Twinkle Tray（117 MB 多屏调光）** + **Mem Reduct（内核深度内存清理）** + **双模式进程 EcoQoS 压制与电源切换门户**。
 
 ## 核心亮点
 
+- **飞智 BS1 压风式散热底座原生 BLE 控制（替代飞智空间站）**
+  - 基于 Windows 原生 WinRT BLE GATT（`0xFFF0` / `0xFFF2` / `0xFFF1`），**零额外驱动、零虚拟键盘**，自动扫描并记忆蓝牙地址
+  - 支持 **停 / 1档 / 2档 / 3档 / 超频** 手动切换、**GPU 温度联动智能温控（1300~3000 RPM）**、**通电自启**开关、**灯效**开关与实时转速回读
+  - *(注：BS1 蓝牙仅支持单客户端独占连接，使用前请退出飞智空间站)*
 - **零 WMI 多显示器亮度与刷新率直控（原生替代 Twinkle Tray）**
   - **笔记本内置屏幕**：直连内核 `\\.\LCD`（`IOCTL_VIDEO_QUERY/SET_DISPLAY_BRIGHTNESS`，延迟 `< 0.2 ms`，不拉起 `WmiPrvSE.exe`）
   - **外接显示器**：直连 `dxva2.dll` DDC/CI 硬件总线（VCP `0x10`），配合**异步防抖合并写入队列**，拖拽亮度滑块保持 240 FPS 丝滑不卡 UI
@@ -48,8 +52,11 @@ OmniPortal/
 │   ├── AppConfig.cs                     # JSON 配置持久化与互斥校验
 │   ├── AutoStartService.cs              # 静默托盘开机自启（管理员免 UAC 计划任务 / HKCU Run）
 │   ├── PortalEngine.cs                  # 心跳协调器与显卡功耗回差状态机
+│   ├── Cooler/
+│   │   └── Bs1CoolerService.cs          # 飞智 BS1 原生 WinRT BLE 控制（档位/智能温控/通电自启/灯效）
 │   ├── Display/
-│   │   └── DisplayControlService.cs     # 零 WMI 内屏 \\.\LCD + 外屏 DDC/CI + EDID + 刷新率控制
+│   │   ├── DisplayControlService.cs     # 零 WMI 内屏 \\.\LCD + 外屏 DDC/CI + EDID + 刷新率控制
+│   │   └── HdrControlService.cs         # DisplayConfig 每屏独立 HDR 开关
 │   ├── Memory/
 │   │   └── NativeMemoryCleaner.cs       # NT 内核级深度内存清理（替代 Mem Reduct）
 │   ├── Power/
