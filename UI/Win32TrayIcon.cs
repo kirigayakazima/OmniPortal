@@ -86,7 +86,16 @@ internal sealed class Win32TrayIcon : IDisposable
     [DllImport("user32.dll")]
     private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessageW(string lpString);
+
+    [DllImport("user32.dll")]
+    private static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint message, uint action, IntPtr pChangeFilterStruct);
+
+    private const uint MSGFLT_ALLOW = 1;
+
     private readonly HwndSource _msgWindow;
+    private readonly uint _wmTaskbarCreated;
     private readonly IntPtr _hIconNormal;
     private readonly IntPtr _hIconGame;
     private bool _visible;
@@ -113,6 +122,12 @@ internal sealed class Win32TrayIcon : IDisposable
         };
         _msgWindow = new HwndSource(p);
         _msgWindow.AddHook(WndProc);
+        _wmTaskbarCreated = RegisterWindowMessageW("TaskbarCreated");
+        if (_wmTaskbarCreated != 0)
+        {
+            // Allow TaskbarCreated from non-elevated explorer.exe when OmniPortal runs as Admin (UIPI)
+            try { ChangeWindowMessageFilterEx(_msgWindow.Handle, _wmTaskbarCreated, MSGFLT_ALLOW, IntPtr.Zero); } catch { }
+        }
     }
 
     public bool IsVisible => _visible;
@@ -171,6 +186,18 @@ internal sealed class Win32TrayIcon : IDisposable
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (_wmTaskbarCreated != 0 && msg == (int)_wmTaskbarCreated)
+        {
+            // explorer.exe restarted -> re-register tray icon automatically!
+            if (_visible && !_disposed)
+            {
+                _visible = false;
+                Show();
+            }
+            handled = true;
+            return IntPtr.Zero;
+        }
+
         if (msg == WM_TRAYICON)
         {
             int ev = lParam.ToInt32() & 0xFFFF;
