@@ -3,7 +3,10 @@ using System.Windows.Media;
 
 namespace OmniPortal.UI;
 
-public sealed record ThemeOption(string Key, string DisplayName);
+public sealed record ThemeOption(string Key, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 
 internal static class ThemeManager
 {

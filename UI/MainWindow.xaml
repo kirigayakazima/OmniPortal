@@ -64,7 +64,7 @@
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <ComboBox x:Name="CmbTheme" Style="{StaticResource DarkComboBox}"
-                          Width="96" Height="32" Margin="0,0,8,0"
+                          Width="104" Height="32" Margin="0,0,8,0"
                           DisplayMemberPath="DisplayName" SelectedValuePath="Key"
                           ToolTip="切换界面配色风格（即时生效）"
                           SelectionChanged="CmbTheme_SelectionChanged"/>
