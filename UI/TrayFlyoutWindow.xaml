@@ -1,0 +1,185 @@
+<Window x:Class="OmniPortal.UI.TrayFlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OmniPortal 快捷控制"
+        Width="396"
+        SizeToContent="Height"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="{DynamicResource WindowBg}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Border Padding="16,14,16,14" Background="{DynamicResource WindowBg}">
+        <StackPanel>
+            <!-- Header -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="28" Height="28" CornerRadius="8" Margin="0,0,10,0">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#FF6366F1" Offset="0"/>
+                                <GradientStop Color="#FF0EA5E9" Offset="0.5"/>
+                                <GradientStop Color="#FF10B981" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock Text="⚡" FontSize="14" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="OmniPortal" FontSize="14.5" FontWeight="SemiBold"/>
+                            <Border x:Name="FlyModeBadge" CornerRadius="8" Padding="7,2" Margin="8,0,0,0"
+                                    Background="{DynamicResource BadgeNormBg}">
+                                <TextBlock x:Name="FlyModeText" Text="日常模式" FontSize="11" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <Button Grid.Column="1" Style="{StaticResource FluentButton}"
+                        Content="主控制台 ↗" Padding="10,5" FontSize="11.5"
+                        Click="BtnOpenDashboard_Click"/>
+            </Grid>
+
+            <!-- Multi-Monitor Brightness & Refresh Rate Section -->
+            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                    BorderThickness="1" CornerRadius="11" Padding="13,11" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <TextBlock Text="屏幕亮度与刷新率" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <CheckBox x:Name="ChkLinkFlyout" Style="{StaticResource ToggleSwitch}"
+                                      Content="双屏联动" FontSize="11.5" Margin="0,0,8,0"
+                                      Checked="ChkLinkFlyout_Changed" Unchecked="ChkLinkFlyout_Changed"/>
+                            <Button Style="{StaticResource FluentButton}" Content="↻" Padding="7,2" FontSize="12"
+                                    ToolTip="重新扫描显示器（热插拔后点此刷新）" Click="BtnRescanDisplays_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ItemsControl x:Name="IcMonitors">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource ItemBg}" CornerRadius="8"
+                                        Padding="11,9" Margin="0,3"
+                                        PreviewMouseWheel="MonitorCard_MouseWheel">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding IconGlyph}" FontSize="12.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding FriendlyName}" FontSize="12.5" FontWeight="Medium"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding SpecText}" FontSize="11"
+                                                           Foreground="{DynamicResource TextMuted}" Margin="7,1,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding BrightnessText}" FontSize="13.5"
+                                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentBlue}"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+
+                                        <Slider Style="{StaticResource BrightnessSlider}"
+                                                Visibility="{Binding SliderVis}"
+                                                Value="{Binding Brightness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+                                        <TextBlock Text="当前接口不支持软件调光" FontSize="11"
+                                                   Foreground="{DynamicResource TextMuted}"
+                                                   Visibility="{Binding UnsupportedVis}"/>
+
+                                        <!-- Refresh Rate Pills -->
+                                        <ItemsControl ItemsSource="{Binding HzOptions}" Visibility="{Binding HzVis}" Margin="0,6,0,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="{Binding Label}"
+                                                            Background="{Binding PillBg}"
+                                                            Foreground="{Binding PillFg}"
+                                                            FontWeight="{Binding PillWeight}"
+                                                            BorderBrush="{DynamicResource ControlBorder}"
+                                                            BorderThickness="1"
+                                                            Cursor="Hand"
+                                                            FontSize="11"
+                                                            Padding="8,2"
+                                                            Margin="0,0,6,0"
+                                                            Click="BtnHzPill_Click">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}"
+                                                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                                                        BorderThickness="1" CornerRadius="6"
+                                                                        Padding="{TemplateBinding Padding}">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Compact Telemetry Card -->
+            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
+                    BorderThickness="1" CornerRadius="10" Padding="13,9" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="显卡功耗与显存" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock x:Name="TxtFlyGpu" Text="-- W · -- MiB" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Width="1" Background="{DynamicResource CardBorder}" Margin="10,2"/>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="系统内存与压制" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock x:Name="TxtFlyRam" Text="-- / -- GB" FontSize="12.5" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Quick Actions -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="BtnFlyToggleMode" Grid.Column="0" Style="{StaticResource PrimaryButton}"
+                        Content="开启游戏模式" Padding="12,8" Click="BtnFlyToggleMode_Click"/>
+                <Button x:Name="BtnFlyCleanMem" Grid.Column="2" Style="{StaticResource FluentButton}"
+                        Content="深度清理内存" Padding="12,8" Click="BtnFlyCleanMem_Click"/>
+            </Grid>
+
+            <TextBlock x:Name="TxtFlyToast" Text="提示：鼠标悬停屏幕卡片上滚动滚轮可 ±5% 微调亮度"
+                       FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,8,2,0"
+                       TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+    </Border>
+</Window>
